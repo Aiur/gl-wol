@@ -39,6 +39,20 @@ jobs:
           ./feed.sh site
           ./feed.sh site/unstable
           cat site/Packages site/unstable/Packages
+          cp feed.pub site/
+
+      # opkg on GL.iNet rejects unsigned feeds. signify uses the same format as
+      # OpenWrt's usign, and is packaged for Ubuntu.
+      - name: Sign feeds
+        env:
+          FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
+        run: |
+          sudo apt-get update -q && sudo apt-get install -qy signify-openbsd
+          (umask 077 && printf '%s\n' "$FEED_SIGNING_KEY" >"$RUNNER_TEMP/feed.sec")
+          for dir in site site/unstable; do
+            signify-openbsd -S -s "$RUNNER_TEMP/feed.sec" -m $dir/Packages -x $dir/Packages.sig
+            signify-openbsd -V -p feed.pub -m $dir/Packages -x $dir/Packages.sig
+          done
 
       - uses: actions/upload-pages-artifact@v5
         with:

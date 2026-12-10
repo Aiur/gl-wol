@@ -9,15 +9,16 @@ Wake on LAN for the GL.iNet 4.x admin panel (built for the Flint 3):
 
 ### From the admin panel
 
-1. Go to **Applications > Plug-ins > Manage Sources** and add a custom software source:
+1. Once per router, trust the feed's signing key (`feed.pub`) over SSH:
+
+       wget -O /tmp/feed.pub https://aiur.github.io/gl-wol/feed.pub && opkg-key add /tmp/feed.pub
+
+   Without it, the Plug-ins page silently ignores the feed.
+2. Go to **Applications > Plug-ins > Manage Sources**, add a custom software source, and click **Apply**:
    - Name: `gl_wol`
    - URL: `https://aiur.github.io/gl-wol`
-2. Refresh the list (**Update**), search for `gl-wakeonlan`, and install it.
-3. Reload the admin panel.
-
-The feed is not signed. If updating it fails with a signature error, your
-firmware enforces signatures (`grep check_signature /etc/opkg.conf`); install
-over SSH instead.
+3. Refresh the list (**Update**), search for `gl-wakeonlan`, and install it.
+4. Reload the admin panel.
 
 ### Over SSH
 
