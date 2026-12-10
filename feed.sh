@@ -1,20 +1,16 @@
 #!/bin/sh
-# Builds an opkg feed in dist/feed: the package plus the index opkg downloads.
+# Usage: feed.sh <dir>     Writes the opkg index for the packages in <dir>.
 set -eu
-cd "$(dirname "$0")"
+cd "$1"
 
-ipk=$(./build.sh)
-feed=dist/feed
-mkdir -p "$feed"
-cp "$ipk" "$feed/"
-
-{
-	sed '/^Description:/,$d' control/control
-	echo "Filename: $(basename "$ipk")"
+for ipk in *.ipk; do
+	tar -xzOf "$ipk" ./control.tar.gz | tar -xzOf - ./control >control.tmp
+	sed '/^Description:/,$d' control.tmp
+	echo "Filename: $ipk"
 	echo "Size: $(wc -c <"$ipk" | tr -d ' ')"
 	echo "SHA256sum: $(sha256sum "$ipk" | cut -d' ' -f1)"
-	sed -n '/^Description:/,$p' control/control
+	sed -n '/^Description:/,$p' control.tmp
 	echo
-} >"$feed/Packages"
-gzip -9nc "$feed/Packages" >"$feed/Packages.gz"
-echo "$feed"
+	rm control.tmp
+done >Packages
+gzip -9nc Packages >Packages.gz

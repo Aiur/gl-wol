@@ -30,8 +30,11 @@ Uninstall from the Plug-ins page, or with `opkg remove gl-wakeonlan`.
 
 ## Releasing
 
-Bump `Version` in `control/control` and push to `main`. GitHub Actions publishes
-the feed. Routers only offer an update when the version changes.
+    git tag v1.2.3 && git push origin v1.2.3
+
+GitHub Actions builds the tag as version 1.2.3, creates a GitHub release, and
+updates the feed. Every push to `main` also replaces the **Latest (Unstable)**
+release, which has its own feed at `https://aiur.github.io/gl-wol/unstable`.
 
 ## How it works
 

@@ -1,19 +1,26 @@
+# Version tags (v1.2.3) become releases. Pushes to main replace the
+# "Latest (Unstable)" release. Either way, feed.yml then updates the opkg feeds.
 name: Build
 
 on:
   push:
     branches: [main]
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
   pull_request:
-  workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency: build-${{ github.ref }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # build.sh needs the tags
+
       - name: Check syntax
         run: |
           sudo apt-get update -q && sudo apt-get install -qy lua5.1 shellcheck
@@ -21,22 +28,25 @@ jobs:
           for js in files/www/views/*.js files/usr/share/gl-wakeonlan/*.js; do node --check "$js"; done
           jq -e . files/usr/share/oui/menu.d/wakeonlan.json
           shellcheck -s sh ./*.sh control/postinst control/postrm
-      - run: ./feed.sh
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: dist/feed
 
-  publish:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    concurrency: pages
-    steps:
-      - id: deploy
-        uses: actions/deploy-pages@v5
+      - name: Build
+        run: |
+          case $GITHUB_REF in refs/tags/v*) export VERSION="${GITHUB_REF_NAME#v}" ;; esac
+          SUFFIX="unstable.$GITHUB_RUN_NUMBER" ./build.sh
+          ./feed.sh dist
+          cat dist/Packages
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.ipk --verify-tag --generate-notes
+
+      - name: Release (unstable)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete unstable --cleanup-tag --yes || true
+          gh release create unstable dist/*.ipk --prerelease --target "$GITHUB_SHA" \
+            --title "Latest (Unstable)" --notes "Automatic build of $GITHUB_SHA from main."

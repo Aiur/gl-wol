@@ -1,0 +1,48 @@
+# Publishes the opkg feeds to GitHub Pages from the release packages:
+#   /          latest release
+#   /unstable  latest build of main
+name: Feed
+
+on:
+  workflow_run: # runs on main, which is what the Pages environment allows
+    workflows: [Build]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency: pages
+
+jobs:
+  publish:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Assemble feeds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Until the first version is tagged, the main feed has the unstable build.
+          stable=$(gh release view --json tagName --jq .tagName || echo unstable)
+          gh release download "$stable" --pattern '*.ipk' --dir site
+          gh release download unstable --pattern '*.ipk' --dir site/unstable
+          ./feed.sh site
+          ./feed.sh site/unstable
+          cat site/Packages site/unstable/Packages
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@v5
