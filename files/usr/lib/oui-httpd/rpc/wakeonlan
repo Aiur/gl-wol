@@ -1,0 +1,33 @@
+-- JSON-RPC backend, loaded by GL's /rpc handler (which enforces admin login).
+--   call wakeonlan.wake {"mac": "aa:bb:cc:dd:ee:ff"}
+
+local rpc = require "oui.rpc"
+
+local M = {}
+
+function M.wake(args)
+    local mac = args and args.mac
+    if type(mac) ~= "string" or not mac:match("^%x%x:%x%x:%x%x:%x%x:%x%x:%x%x$") then
+        return rpc.ERROR_CODE_INVALID_PARAMS
+    end
+
+    -- argv form: no shell involved.
+    local proc, err = ngx.pipe.spawn({ "/usr/libexec/gl-wakeonlan", mac }, { merge_stderr = true })
+    if not proc then
+        return { err_code = -1, err_msg = "could not run gl-wakeonlan: " .. tostring(err) }
+    end
+
+    -- Some firmware (e.g. 4.9) replaces ngx.pipe with a shim that has no exit
+    -- status, so success is signalled by the output instead.
+    local out = (proc:stdout_read_all() or ""):gsub("%s+$", "")
+    proc:wait()
+
+    local interfaces = out:match("^sent: (.+)$")
+    if not interfaces then
+        return { err_code = -1, err_msg = out ~= "" and out or "gl-wakeonlan failed" }
+    end
+
+    return { interfaces = interfaces }
+end
+
+return M

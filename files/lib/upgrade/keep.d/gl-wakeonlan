@@ -1,0 +1,7 @@
+/etc/nginx/gl-conf.d/wakeonlan.conf
+/lib/upgrade/keep.d/gl-wakeonlan
+/usr/lib/oui-httpd/rpc/wakeonlan
+/usr/libexec/gl-wakeonlan
+/usr/share/gl-wakeonlan/
+/usr/share/oui/menu.d/wakeonlan.json
+/www/views/gl-sdk4-ui-wakeonlan.common.js.gz

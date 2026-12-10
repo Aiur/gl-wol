@@ -1,0 +1,42 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check syntax
+        run: |
+          sudo apt-get update -q && sudo apt-get install -qy lua5.1 shellcheck
+          luac5.1 -p files/usr/libexec/gl-wakeonlan files/usr/lib/oui-httpd/rpc/wakeonlan
+          find files/www files/usr/share/gl-wakeonlan -name '*.js' -exec node --check {} \;
+          jq -e . files/usr/share/oui/menu.d/wakeonlan.json
+          shellcheck -s sh ./*.sh control/postinst control/postrm
+      - run: ./feed.sh
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/feed
+
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency: pages
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

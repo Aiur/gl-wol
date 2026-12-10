@@ -1,0 +1,47 @@
+#!/usr/bin/lua
+-- Usage: gl-wakeonlan aa:bb:cc:dd:ee:ff
+-- Broadcasts a magic packet on every LAN-side bridge (br-lan, br-guest, VLANs...)
+-- and prints "sent: <interfaces>", or an error message.
+
+local WOL_PORT = 9
+
+local function fail(msg)
+    print(msg)
+    os.exit(1)
+end
+
+local mac = arg[1] or ""
+if not mac:match("^%x%x:%x%x:%x%x:%x%x:%x%x:%x%x$") then
+    fail("invalid MAC address")
+end
+
+-- Shipped with GL firmware.
+local ok, socket = pcall(require, "socket")
+if not ok then
+    fail("LuaSocket not found; run: opkg update && opkg install luasocket")
+end
+
+local raw = mac:gsub(":", ""):gsub("%x%x", function(h) return string.char(tonumber(h, 16)) end)
+local packet = ("\255"):rep(6) .. raw:rep(16)
+
+local udp, err = (socket.udp4 or socket.udp)()
+if not udp then fail("no packet sent: " .. tostring(err)) end
+udp:setoption("broadcast", true)
+
+-- Use each bridge's own broadcast address: 255.255.255.255 would follow the
+-- default route out of the WAN.
+local sent, iface = {}, nil
+err = "no LAN bridge with an IPv4 address"
+local ip = io.popen("PATH=/usr/sbin:/usr/bin:/sbin:/bin ip -4 addr show")
+for line in ip:lines() do
+    iface = line:match("^%d+: ([^:@]+)") or iface
+    local bcast = line:match("^%s+inet .- brd ([%d.]+)")
+    if bcast and iface:match("^br%-") and not iface:match("^br%-wan") then
+        local n, e = udp:sendto(packet, bcast, WOL_PORT)
+        if n then sent[#sent + 1] = iface else err = iface .. ": " .. e end
+    end
+end
+ip:close()
+
+if #sent == 0 then fail("no packet sent: " .. err) end
+print("sent: " .. table.concat(sent, " "))

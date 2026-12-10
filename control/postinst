@@ -1,0 +1,13 @@
+#!/bin/sh
+[ -n "$IPKG_INSTROOT" ] && exit 0
+
+# Never leave the admin panel with a config nginx won't start with.
+if ! nginx -c /etc/nginx/nginx.conf -t 2>/tmp/gl-wakeonlan-nginx.log; then
+	echo "gl-wakeonlan: nginx rejected the config; disabling Clients page integration:"
+	cat /tmp/gl-wakeonlan-nginx.log
+	rm -f /etc/nginx/gl-conf.d/wakeonlan.conf
+fi
+
+# Reload also restarts the Lua workers, which cache RPC backends.
+nginx -c /etc/nginx/nginx.conf -s reload
+exit 0

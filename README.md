@@ -7,12 +7,31 @@ Wake on LAN for the GL.iNet 4.x admin panel (built for the Flint 3):
 
 ## Install
 
+### From the admin panel
+
+1. Go to **Applications > Plug-ins > Manage Sources** and add a custom software source:
+   - Name: `gl_wol`
+   - URL: `https://aiur.github.io/gl-wol`
+2. Refresh the list (**Update**), search for `gl-wakeonlan`, and install it.
+3. Reload the admin panel.
+
+The feed is not signed. If updating it fails with a signature error, your
+firmware enforces signatures (`grep check_signature /etc/opkg.conf`); install
+over SSH instead.
+
+### Over SSH
+
     ./install.sh root@192.168.8.1     # default host shown
 
-Needs SSH access. Packets are sent with LuaSocket, which the firmware already
-includes, so nothing else is installed. Then reload the admin panel.
+Builds the package locally. Magic packets are sent with LuaSocket, which the firmware
+already includes, so nothing else is installed.
 
-Uninstall: `ssh root@192.168.8.1 opkg remove gl-wakeonlan`
+Uninstall from the Plug-ins page, or with `opkg remove gl-wakeonlan`.
+
+## Releasing
+
+Bump `Version` in `control/control` and push to `main`. GitHub Actions publishes
+the feed. Routers only offer an update when the version changes.
 
 ## How it works
 

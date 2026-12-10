@@ -1,0 +1,8 @@
+Package: gl-wakeonlan
+Version: 1.1.0
+Architecture: all
+Maintainer: Prashant V
+Section: net
+Priority: optional
+Description: Wake on LAN for the GL.iNet 4.x admin panel
+ Adds a Wake on LAN page, and Wake actions on the Clients page.
