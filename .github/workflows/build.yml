@@ -18,7 +18,7 @@ jobs:
         run: |
           sudo apt-get update -q && sudo apt-get install -qy lua5.1 shellcheck
           luac5.1 -p files/usr/libexec/gl-wakeonlan files/usr/lib/oui-httpd/rpc/wakeonlan
-          find files/www files/usr/share/gl-wakeonlan -name '*.js' -exec node --check {} \;
+          for js in files/www/views/*.js files/usr/share/gl-wakeonlan/*.js; do node --check "$js"; done
           jq -e . files/usr/share/oui/menu.d/wakeonlan.json
           shellcheck -s sh ./*.sh control/postinst control/postrm
       - run: ./feed.sh
